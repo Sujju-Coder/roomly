@@ -1,0 +1,208 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String        @id @default(uuid())
+  email         String        @unique
+  passwordHash  String
+  fullName      String
+  role          String        @default("USER")
+  plan          String        @default("FREE")
+  profile       UserProfile?
+  rooms         Room[]
+  designs       Design[]
+  savedDesigns  SavedDesign[]
+  chatHistory   ChatHistory[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model UserProfile {
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  avatarUrl     String?
+  phone         String?
+  city          String?
+  currency      String   @default("INR")
+  notifications Boolean  @default(true)
+}
+
+model Room {
+  id           String      @id @default(uuid())
+  userId       String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  roomType     String
+  lengthFt     Float
+  widthFt      Float
+  heightFt     Float
+  budgetInr    Float
+  paletteJson  String?
+  requirements String?
+  images       RoomImage[]
+  designs      Design[]
+  createdAt    DateTime    @default(now())
+}
+
+model RoomImage {
+  id           String   @id @default(uuid())
+  roomId       String
+  room         Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  imageUrl     String
+  publicId     String?
+  analysisJson String?
+  createdAt    DateTime @default(now())
+}
+
+model DesignStyle {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  slug        String   @unique
+  description String
+  previewUrl  String
+  designs     Design[]
+}
+
+model Design {
+  id            String          @id @default(uuid())
+  userId        String
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roomId        String
+  room          Room            @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  styleId       String
+  style         DesignStyle     @relation(fields: [styleId], references: [id])
+  title         String
+  matchScore    Int             @default(96)
+  previewImgUrl String?
+  roomDataJson  String
+  objects       DesignObject[]
+  versions      DesignVersion[]
+  costEstimate  CostEstimate?
+  savedBy       SavedDesign[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([userId])
+}
+
+model DesignVersion {
+  id           String   @id @default(uuid())
+  designId     String
+  design       Design   @relation(fields: [designId], references: [id], onDelete: Cascade)
+  versionNum   Int
+  roomDataJson String
+  createdAt    DateTime @default(now())
+}
+
+model DesignObject {
+  id         String    @id @default(uuid())
+  designId   String
+  design     Design    @relation(fields: [designId], references: [id], onDelete: Cascade)
+  productId  String?
+  product    Product?  @relation(fields: [productId], references: [id])
+  objectKey  String
+  category   String
+  name       String
+  posX       Float
+  posY       Float
+  posZ       Float
+  rotY       Float     @default(0)
+  scaleX     Float     @default(1)
+  scaleY     Float     @default(1)
+  scaleZ     Float     @default(1)
+  colorHex   String?
+  materialId String?
+  material   Material? @relation(fields: [materialId], references: [id])
+  priceInr   Float     @default(0)
+}
+
+model ProductCategory {
+  id       String    @id @default(uuid())
+  name     String    @unique
+  slug     String    @unique
+  products Product[]
+}
+
+model Product {
+  id             String          @id @default(uuid())
+  categoryId     String
+  category       ProductCategory @relation(fields: [categoryId], references: [id])
+  name           String
+  brand          String
+  description    String
+  priceInr       Float
+  rating         Float           @default(4.6)
+  reviewCount    Int             @default(120)
+  imageUrl       String
+  modelGlbUrl    String?
+  dimensionsJson String?
+  styleTagsJson  String?
+  shoppingLinks  ShoppingLink[]
+  designObjects  DesignObject[]
+  createdAt      DateTime        @default(now())
+}
+
+model ShoppingLink {
+  id        String  @id @default(uuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  retailer  String
+  url       String
+  priceInr  Float
+  inStock   Boolean @default(true)
+}
+
+model Material {
+  id            String         @id @default(uuid())
+  name          String
+  type          String
+  colorHex      String
+  textureUrl    String?
+  costPerSqFt   Float          @default(0)
+  designObjects DesignObject[]
+}
+
+model CostEstimate {
+  id             String   @id @default(uuid())
+  designId       String   @unique
+  design         Design   @relation(fields: [designId], references: [id], onDelete: Cascade)
+  furnitureTotal Float
+  flooringTotal  Float
+  curtainsTotal  Float
+  lightingTotal  Float
+  wallpaperTotal Float
+  decorTotal     Float
+  othersTotal    Float
+  grandTotal     Float
+  updatedAt      DateTime @updatedAt
+}
+
+model SavedDesign {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  designId   String
+  design     Design   @relation(fields: [designId], references: [id], onDelete: Cascade)
+  isFavorite Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, designId])
+}
+
+model ChatHistory {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  designId     String?
+  role         String
+  message      String
+  metadataJson String?
+  createdAt    DateTime @default(now())
+}
