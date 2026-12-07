@@ -1,3 +1,4 @@
+import LandingPage from './components/landing/LandingPage';
 import React, { useEffect, useState } from 'react';
 import {
   Sparkles,
@@ -27,6 +28,7 @@ import api from './services/api';
 import { useRoomlyStore } from './store/useRoomlyStore';
 import WorkspaceShell from './components/layout/WorkspaceShell';
 import DesignCanvas from './components/editor/DesignCanvas';
+import AuthPage from './components/auth/authpage';
 
 const formatINR = (num) => `₹${Number(num || 0).toLocaleString('en-IN')}`;
 
@@ -162,209 +164,37 @@ export default function App() {
   // ==================== 1. PUBLIC LANDING PAGE ====================
   if (page === 'home') {
     return (
-      <div className="min-h-screen bg-[#F6F3EC] text-[#1F2923]">
-        <header className="max-w-7xl mx-auto px-6 py-5 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#1D3B2A] text-[#E8B858] flex items-center justify-center font-bold text-lg">
-              R
-            </div>
-            <span className="font-serif-display font-bold text-2xl text-[#1D3B2A]">Roomly</span>
-          </div>
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-stone-700">
-            <a href="#features" className="hover:text-[#1D3B2A]">Features</a>
-            <a href="#gallery" className="hover:text-[#1D3B2A]">Gallery</a>
-            <a href="#pricing" className="hover:text-[#1D3B2A]">Pricing</a>
-          </nav>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => {
-                setAuthMode('login');
-                setPage('auth');
-              }}
-              className="px-4 py-2 text-sm font-semibold text-[#1D3B2A] hover:underline"
-            >
-              Login
-            </button>
-            <button
-              onClick={() => {
-                setAuthMode('register');
-                setPage('auth');
-              }}
-              className="px-5 py-2.5 rounded-full bg-[#1D3B2A] text-white text-sm font-semibold hover:bg-[#152C1F] transition"
-            >
-              Get Started
-            </button>
-          </div>
-        </header>
-
-        {/* Hero Section */}
-        <section className="max-w-7xl mx-auto px-6 py-12 lg:py-20 grid lg:grid-cols-12 gap-12 items-center">
-          <div className="lg:col-span-6 space-y-6">
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#DCE8D6] text-[#1D3B2A] text-xs font-semibold">
-              <Sparkles className="w-3.5 h-3.5" /> AI-Powered 2D & 3D Interior Architecture
-            </span>
-            <h1 className="font-serif-display text-4xl lg:text-6xl font-bold text-[#1D3B2A] leading-tight">
-              Design Your Dream Space with AI
-            </h1>
-            <p className="text-stone-600 text-lg leading-relaxed">
-              Upload any room photo, enter your dimensions and INR budget, and customize photorealistic 2D floor plans
-              and interactive 3D interiors with real shoppable furniture.
-            </p>
-            <div className="flex flex-wrap items-center gap-4 pt-2">
-              <button
-                onClick={() => setPage(token ? 'create' : 'auth')}
-                className="flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#1D3B2A] text-white font-semibold hover:bg-[#152C1F] transition shadow-md"
-              >
-                Start Designing <ArrowRight className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => setPage('auth')}
-                className="flex items-center gap-2 px-6 py-3.5 rounded-full bg-white border border-[#E0D9CA] text-[#1D3B2A] font-semibold hover:bg-stone-50 transition"
-              >
-                <Play className="w-4 h-4 fill-[#1D3B2A]" /> Watch Demo
-              </button>
-            </div>
-          </div>
-
-          <div className="lg:col-span-6">
-            <div className="relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white">
-              <img
-                src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=1100&q=85"
-                alt="Luxury Warm Living Room"
-                className="w-full h-[440px] object-cover"
-              />
-              <div className="absolute bottom-5 left-5 right-5 bg-white/95 backdrop-blur-md p-4 rounded-2xl flex items-center justify-between shadow-lg">
-                <div>
-                  <div className="text-xs font-semibold text-[#4A6B56]">AI MATCH SCORE: 98%</div>
-                  <div className="font-bold text-[#1D3B2A]">Modern Warm Minimalist Living Room</div>
-                </div>
-                <div className="text-right">
-                  <div className="text-xs text-stone-500">Est. Budget</div>
-                  <div className="font-bold text-[#1D3B2A]">₹1,14,486</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Gallery Preview */}
-        <section id="gallery" className="max-w-7xl mx-auto px-6 py-14">
-          <h2 className="font-serif-display text-3xl font-bold text-[#1D3B2A] mb-8">Curated AI Design Styles</h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {(styles.length ? styles.slice(0, 4) : []).map((st) => (
-              <div key={st.id} className="bg-white rounded-2xl overflow-hidden border border-[#E6DFD1] shadow-sm">
-                <img src={st.previewUrl} alt={st.name} className="w-full h-48 object-cover" />
-                <div className="p-4">
-                  <h3 className="font-bold text-[#1D3B2A]">{st.name}</h3>
-                  <p className="text-xs text-stone-500 mt-1">{st.description}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      </div>
+      <LandingPage
+        styles={styles}
+        token={token}
+        onStartDesigning={() => setPage(token ? 'create' : 'auth')}
+        onOpenLogin={() => {
+          setAuthMode('login');
+          setPage('auth');
+        }}
+        onOpenRegister={() => {
+          setAuthMode('register');
+          setPage('auth');
+        }}
+      />
     );
   }
 
   // ==================== 2. LOGIN / REGISTER SPLIT SCREEN ====================
   if (page === 'auth') {
     return (
-      <div className="min-h-screen bg-[#F6F3EC] grid lg:grid-cols-2">
-        <div className="hidden lg:block relative p-6">
-          <div className="relative h-full rounded-3xl overflow-hidden">
-            <img
-              src="https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=1100&q=85"
-              alt="Interior"
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#1D3B2A]/90 via-[#1D3B2A]/30 to-transparent flex flex-col justify-end p-10 text-white">
-              <div className="font-serif-display text-3xl font-bold mb-2">Design. Visualize. Live Better.</div>
-              <p className="text-sm text-emerald-100/85 max-w-md">
-                Transform empty or outdated rooms into personalized 3D spaces with real Indian retail pricing.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-center p-6">
-          <div className="w-full max-w-md bg-white rounded-3xl p-8 border border-[#E6DFD1] shadow-sm">
-            <div className="flex items-center gap-2 mb-6">
-              <div className="w-8 h-8 rounded-lg bg-[#1D3B2A] text-[#E8B858] flex items-center justify-center font-bold">
-                R
-              </div>
-              <span className="font-serif-display font-bold text-xl text-[#1D3B2A]">Roomly</span>
-            </div>
-
-            <h2 className="font-serif-display text-2xl font-bold text-[#1D3B2A]">
-              {authMode === 'login' ? 'Welcome Back!' : 'Create Account'}
-            </h2>
-            <p className="text-sm text-stone-500 mt-1 mb-6">
-              {authMode === 'login'
-                ? 'Sign in with the pre-filled demo account or your credentials.'
-                : 'Start designing your rooms in 2D & 3D today.'}
-            </p>
-
-            {authError && (
-              <div className="mb-4 p-3 rounded-xl bg-red-50 text-red-700 text-xs font-medium">{authError}</div>
-            )}
-
-            <form onSubmit={handleAuthSubmit} className="space-y-4">
-              {authMode === 'register' && (
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1">Full Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={authForm.fullName}
-                    onChange={(e) => setAuthForm({ ...authForm, fullName: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E2DBD0] text-sm"
-                  />
-                </div>
-              )}
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">Email Address</label>
-                <input
-                  type="email"
-                  required
-                  value={authForm.email}
-                  onChange={(e) => setAuthForm({ ...authForm, email: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2DBD0] text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">Password</label>
-                <input
-                  type="password"
-                  required
-                  value={authForm.password}
-                  onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E2DBD0] text-sm"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-3 rounded-xl bg-[#1D3B2A] text-white font-semibold text-sm hover:bg-[#152C1F] transition"
-              >
-                {authMode === 'login' ? 'Sign In to Workspace' : 'Create Free Account'}
-              </button>
-            </form>
-
-            <div className="mt-6 text-center text-xs text-stone-500">
-              {authMode === 'login' ? "Don't have an account? " : 'Already have an account? '}
-              <button
-                onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}
-                className="font-semibold text-[#1D3B2A] underline"
-              >
-                {authMode === 'login' ? 'Sign Up' : 'Log In'}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <AuthPage
+        authMode={authMode}
+        setAuthMode={setAuthMode}
+        authForm={authForm}
+        setAuthForm={setAuthForm}
+        authError={authError}
+        handleAuthSubmit={handleAuthSubmit}
+        onBackHome={() => setPage('home')}
+      />
     );
   }
-
+  
   // ==================== AUTHENTICATED WORKSPACE VIEWS ====================
   return (
     <WorkspaceShell activePage={page} setActivePage={setPage}>
