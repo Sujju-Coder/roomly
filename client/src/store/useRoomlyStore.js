@@ -1,6 +1,19 @@
 import { create } from 'zustand';
 import api from '../services/api';
 
+const FURNITURE_CATEGORIES = [
+  'Sofa',
+  'Table',
+  'Chair',
+  'Bed',
+  'Vanity',
+  'Bathtub',
+  'Counter',
+  'Island',
+  'DiningTable',
+  'Desk',
+];
+
 export const useRoomlyStore = create((set, get) => ({
   user: JSON.parse(localStorage.getItem('roomly_user') || 'null'),
   token: localStorage.getItem('roomly_token') || null,
@@ -54,17 +67,40 @@ export const useRoomlyStore = create((set, get) => ({
   },
 
   generateRoomDesigns: async (formData) => {
+    let parsedPalette = ['#F3EEDF', '#1F4A37', '#C9A57B', '#E3B554'];
+    let roomType = 'LIVING_ROOM';
+    let styleName = 'Modern';
+
+    if (formData instanceof FormData) {
+      try {
+        const rawPal = formData.get('palette');
+        if (rawPal) parsedPalette = JSON.parse(rawPal);
+      } catch {
+        // Fallback to default palette
+      }
+      roomType = formData.get('roomType') || roomType;
+      styleName = formData.get('styleName') || styleName;
+    }
+
     const { data } = await api.post('/rooms/generate', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
+
+    const enrichedDesigns = (data.designs || []).map((design) => ({
+      ...design,
+      roomType: design.roomType || roomType,
+      styleName: design.styleName || styleName,
+      palette: design.palette || parsedPalette,
+    }));
+
     set((state) => ({
-      generatedBatch: data.designs,
-      designs: [...data.designs, ...state.designs],
-      activeDesign: data.designs[0],
+      generatedBatch: enrichedDesigns,
+      designs: [...enrichedDesigns, ...state.designs],
+      activeDesign: enrichedDesigns[0] || null,
       historyPast: [],
       historyFuture: [],
     }));
-    return data.designs;
+    return enrichedDesigns;
   },
 
   setActiveDesign: (design) =>
@@ -80,10 +116,10 @@ export const useRoomlyStore = create((set, get) => ({
     const prevRoomData = JSON.parse(JSON.stringify(current.roomData));
     const nextRoomData = updaterFn(JSON.parse(JSON.stringify(current.roomData)));
 
-    // Recalculate INR costs dynamically
+    // Recalculate INR costs dynamically across all room types
     const objs = nextRoomData.objects || [];
     const furnitureTotal = objs
-      .filter((o) => ['Sofa', 'Table', 'Chair', 'Bed'].includes(o.category))
+      .filter((o) => FURNITURE_CATEGORIES.includes(o.category))
       .reduce((sum, o) => sum + (o.priceInr || 0), 0);
     const decorTotal =
       objs.filter((o) => o.category === 'Decor').reduce((sum, o) => sum + (o.priceInr || 0), 0) + 3500;
@@ -138,6 +174,8 @@ export const useRoomlyStore = create((set, get) => ({
     if (!activeDesign) return;
     const { data } = await api.put(`/designs/${activeDesign.id}`, {
       title: activeDesign.title,
+      roomType: activeDesign.roomType,
+      palette: activeDesign.palette,
       roomData: activeDesign.roomData,
       costs: {
         furnitureTotal: activeDesign.costEstimate?.furnitureTotal || 0,
@@ -150,10 +188,15 @@ export const useRoomlyStore = create((set, get) => ({
         grandTotal: activeDesign.costEstimate?.grandTotal || 0,
       },
     });
+    const merged = {
+      ...data,
+      roomType: data.roomType || activeDesign.roomType,
+      palette: data.palette || activeDesign.palette,
+    };
     set((state) => ({
-      activeDesign: data,
-      designs: state.designs.map((d) => (d.id === data.id ? data : d)),
+      activeDesign: merged,
+      designs: state.designs.map((d) => (d.id === merged.id ? merged : d)),
     }));
-    return data;
+    return merged;
   },
 }));

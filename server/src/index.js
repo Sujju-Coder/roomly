@@ -157,7 +157,14 @@ app.get('/api/designs', requireAuth, async (req, res) => {
     include: { style: true, room: { include: { images: true } }, costEstimate: true },
     orderBy: { updatedAt: 'desc' },
   });
-  res.json(designs.map((d) => ({ ...d, roomData: JSON.parse(d.roomDataJson) })));
+  res.json(
+    designs.map((d) => ({
+      ...d,
+      roomType: d.room?.roomType || 'LIVING_ROOM',
+      palette: d.room?.paletteJson ? JSON.parse(d.room.paletteJson) : undefined,
+      roomData: JSON.parse(d.roomDataJson),
+    }))
+  );
 });
 
 app.get('/api/designs/:id', requireAuth, async (req, res) => {
@@ -171,38 +178,13 @@ app.get('/api/designs/:id', requireAuth, async (req, res) => {
     },
   });
   if (!design) return res.status(404).json({ message: 'Design not found' });
-  res.json({ ...design, roomData: JSON.parse(design.roomDataJson) });
+  res.json({
+    ...design,
+    roomType: design.room?.roomType || 'LIVING_ROOM',
+    palette: design.room?.paletteJson ? JSON.parse(design.room.paletteJson) : undefined,
+    roomData: JSON.parse(design.roomDataJson),
+  });
 });
-
-app.put('/api/designs/:id', requireAuth, async (req, res) => {
-  try {
-    const { title, roomData, costs } = req.body;
-    const versionCount = await prisma.designVersion.count({ where: { designId: req.params.id } });
-
-    const updated = await prisma.design.update({
-      where: { id: req.params.id },
-      data: {
-        ...(title ? { title } : {}),
-        roomDataJson: JSON.stringify(roomData),
-        versions: {
-          create: { versionNum: versionCount + 1, roomDataJson: JSON.stringify(roomData) },
-        },
-        ...(costs ? { costEstimate: { upsert: { create: costs, update: costs } } } : {}),
-      },
-      include: { style: true, room: true, costEstimate: true },
-    });
-
-    res.json({ ...updated, roomData });
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-});
-
-app.delete('/api/designs/:id', requireAuth, async (req, res) => {
-  await prisma.design.delete({ where: { id: req.params.id } });
-  res.json({ deleted: true });
-});
-
 // ==================== PRODUCTS & STYLES ====================
 app.get('/api/products', async (req, res) => {
   const { category } = req.query;
@@ -240,6 +222,9 @@ app.post('/api/chat', requireAuth, async (req, res) => {
   } else if (lower.includes('space')) {
     reply =
       'Choose a round pedestal coffee table (90 cm) to keep walkways open and use wall-mounted floating consoles instead of bulky cabinets.';
+  } else if (lower.includes('bathroom')) {
+    reply =
+      'For a spa-like bathroom, pair light travertine or cream walls (#F3EEDF) with a floating teak vanity, frameless glass wet-zone partition, and warm 3000K backlit mirror sconces.';
   }
 
   const savedReply = await prisma.chatHistory.create({
